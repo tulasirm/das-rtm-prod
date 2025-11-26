@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Popup Test Page</title>
+</head>
+<body>
+    <h1>Auto Accept Popups Test Page</h1>
+    
+    <div style="padding: 20px;">
+        <h2>Test Different Popup Types</h2>
+        
+        <button onclick="showAlert()" style="margin: 10px; padding: 10px 20px;">
+            Show Alert
+        </button>
+        
+        <button onclick="showConfirm()" style="margin: 10px; padding: 10px 20px;">
+            Show Confirm
+        </button>
+        
+        <button onclick="showPrompt()" style="margin: 10px; padding: 10px 20px;">
+            Show Prompt
+        </button>
+        
+        <button onclick="showBeforeUnload()" style="margin: 10px; padding: 10px 20px;">
+            Test Before Unload
+        </button>
+        
+        <div id="result" style="margin-top: 20px; padding: 20px; background: #f0f0f0; border-radius: 5px;">
+            Results will appear here...
+        </div>
+    </div>
+
+    <script>
+        function showAlert() {
+            alert('This is an alert dialog - should be auto-accepted!');
+            document.getElementById('result').innerHTML += '<p>✅ Alert was handled</p>';
+        }
+        
+        function showConfirm() {
+            const result = confirm('This is a confirm dialog - should be auto-accepted!');
+            document.getElementById('result').innerHTML += `<p>✅ Confirm was handled: ${result}</p>`;
+        }
+        
+        function showPrompt() {
+            const result = prompt('This is a prompt dialog:', 'default value');
+            document.getElementById('result').innerHTML += `<p>✅ Prompt was handled: "${result}"</p>`;
+        }
+        
+        function showBeforeUnload() {
+            window.addEventListener('beforeunload', function(e) {
+                e.preventDefault();
+                e.returnValue = 'Are you sure you want to leave?';
+                return 'Are you sure you want to leave?';
+            });
+            
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            
+            document.getElementById('result').innerHTML += '<p>🔄 Before unload test started - page will reload...</p>';
+        }
+    </script>
+</body>
+</html>

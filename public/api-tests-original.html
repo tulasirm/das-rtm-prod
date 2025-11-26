@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Tests - DAS</title>
+    
+    <!-- GravityUI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Swagger UI CSS -->
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@4.19.1/swagger-ui.css" />
+    
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    
+    <style>
+        :root {
+            --g-color-base-background: #ffffff;
+            --g-color-base-secondary: #f5f5f5;
+            --primary-black: #0a0e27;
+            --primary-magenta: #ff1493;
+            --primary-white: #ffffff;
+            --secondary-black: #1a1f3a;
+            --secondary-magenta: #ff69b4;
+        }
+
+        .swagger-upload-section {
+            background: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .upload-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .upload-method {
+            border: 2px dashed var(--gray-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+        }
+
+        .upload-method:hover {
+            border-color: var(--primary-magenta);
+            background: rgba(255, 20, 147, 0.02);
+        }
+
+        .upload-method i {
+            font-size: 2rem;
+            color: var(--primary-magenta);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .upload-method label {
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .upload-method input[type="file"] {
+            display: none;
+        }
+
+        .upload-method small {
+            color: var(--text-secondary);
+        }
+
+        .api-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .api-tests-table-container {
+            background: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            overflow-x: auto;
+            max-height: 800px;
+        }
+
+        .api-tests-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        .api-tests-table thead {
+            background: var(--gray-light);
+            border-bottom: 2px solid var(--primary-magenta);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .api-tests-table th {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .api-tests-table tbody tr {
+            border-bottom: 1px solid var(--gray-border);
+            transition: background var(--transition-speed);
+            height: auto;
+        }
+
+        .api-tests-table tbody tr:hover {
+            background: rgba(255, 20, 147, 0.03);
+        }
+
+        .api-tests-table td {
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 0.35rem 0.7rem;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .method-get { background: #e3f2fd; color: #1976d2; }
+        .method-post { background: #f3e5f5; color: #7b1fa2; }
+        .method-put { background: #fff3e0; color: #f57c00; }
+        .method-delete { background: #ffebee; color: #d32f2f; }
+        .method-patch { background: #f1f8e9; color: #558b2f; }
+
+        .endpoint-path {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #666;
+            word-break: break-all;
+        }
+
+        .test-actions {
+            display: flex;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .btn-test {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.4rem 0.6rem;
+            color: var(--primary-magenta);
+            font-size: 0.9rem;
+            transition: all var(--transition-speed);
+            border-radius: 4px;
+        }
+
+        .btn-test:hover {
+            background: rgba(255, 20, 147, 0.1);
+        }
+
+        .test-data-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .test-data-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Swagger UI Integration */
+        .swagger-ui-container {
+            background: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        #swagger-ui {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        /* API Chaining Styles */
+        .api-chain-section {
+            background: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .chain-builder {
+            border: 1px solid var(--gray-border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .chain-step {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .chain-step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .chain-step-title {
+            font-weight: 600;
+            color: var(--primary-black);
+        }
+
+        .chain-step-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chain-variable {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .variable-mapping {
+            background: #f1f8e9;
+            border: 1px solid #c8e6c9;
+            border-radius: 4px;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .chain-results {
+            background: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .chain-result-item {
+            border-bottom: 1px solid #eee;
+            padding: 0.5rem 0;
+        }
+
+        .chain-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-success {
+            color: #28a745;
+        }
+
+        .result-error {
+            color: #dc3545;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--gray-border);
+            margin-bottom: 1rem;
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all var(--transition-speed);
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-button.active {
+            color: var(--primary-magenta);
+            border-bottom-color: var(--primary-magenta);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .test-result {
+            background: var(--gray-light);
+            border-left: 4px solid var(--primary-magenta);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .test-result.success {
+            border-left-color: var(--success);
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        .test-result.error {
+            border-left-color: var(--danger);
+            background: rgba(244, 67, 54, 0.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: var(--gray-border);
+            margin-bottom: 1rem;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .flex-1 {
+            flex: 1;
+        }
+
+        .json-textarea {
+            min-height: 200px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .col-number {
+            width: 80px;
+        }
+
+        .col-method {
+            width: 80px;
+        }
+
+        .col-actions {
+            width: 200px;
+        }
+    </style>
+</head>
+<body class="g-root g-color-typo-primary">
+    <div class="app-wrapper">
+        <!-- Left Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-rocket"></i>
+                    <span class="logo-text">DAS-RTM</span>
+                </div>
+                <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="/test-suites.html" class="nav-item" data-page="test-suites">
+                    <i class="fas fa-cube"></i>
+                    <span class="nav-label">Test Suites</span>
+                </a>
+                <a href="/api-tests.html" class="nav-item active" data-page="api-tests">
+                    <i class="fas fa-flask"></i>
+                    <span class="nav-label">API Tests</span>
+                </a>
+                <a href="/reports.html" class="nav-item" data-page="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span class="nav-label">Reports</span>
+                </a>
+                <a href="/settings.html" class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span class="nav-label">Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">Admin</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            <main class="main-content">
+                <header class="content-header">
+                    <h1 class="g-font-display-1 g-color-text-primary">
+                        <i class="fas fa-code"></i> API Tests
+                    </h1>
+                    <p class="g-color-text-secondary g-mb-0">
+                        Upload Swagger/OpenAPI specs to generate and execute API tests with chaining capabilities
+                    </p>
+                </header>
+
+                <section class="content-body">
+                    <!-- Navigation Tabs -->
+                    <div class="tabs">
+                        <button class="tab-button active" onclick="switchTab('upload')">
+                            <i class="fas fa-upload"></i> Load API Spec
+                        </button>
+                        <button class="tab-button" onclick="switchTab('swagger-ui')">
+                            <i class="fas fa-eye"></i> Swagger UI
+                        </button>
+                        <button class="tab-button" onclick="switchTab('api-tests')">
+                            <i class="fas fa-list"></i> API Tests
+                        </button>
+                        <button class="tab-button" onclick="switchTab('api-chains')">
+                            <i class="fas fa-link"></i> API Chains
+                        </button>
+                    </div>
+
+                    <!-- Tab Content: Upload -->
+                    <div id="upload-tab" class="tab-content active">
+                        <div class="swagger-upload-section">
+                            <h3 class="g-font-title-3 g-mb-m">
+                                <i class="fas fa-upload"></i> Load API Specification
+                            </h3>
+
+                            <!-- Upload Methods -->
+                            <div class="upload-methods">
+                                <div class="upload-method" onclick="document.getElementById('swagger-file').click()">
+                                    <i class="fas fa-file-upload"></i>
+                                    <label>Upload Swagger/OpenAPI File</label>
+                                    <input type="file" id="swagger-file" accept=".json,.yaml,.yml" onchange="handleSwaggerFile(event)">
+                                    <small>JSON, YAML formats supported</small>
+                                </div>
+
+                                <div class="upload-method" onclick="showUrlInput()">
+                                    <i class="fas fa-link"></i>
+                                    <label>Load from URL</label>
+                                    <small>Fetch Swagger from remote URL</small>
+                                </div>
+
+                                <div class="upload-method" onclick="showJsonInput()">
+                                    <i class="fas fa-code"></i>
+                                    <label>Paste JSON/YAML</label>
+                                    <small>Direct paste OpenAPI specification</small>
+                                </div>
+                            </div>
+
+                            <!-- URL Input Form -->
+                            <div id="url-input-form" class="hidden">
+                                <div class="form-group">
+                                    <label for="swagger-url">Swagger/OpenAPI URL</label>
+                                    <div class="api-controls">
+                                        <input type="url" id="swagger-url" class="form-input flex-1" placeholder="https://api.example.com/swagger.json">
+                                        <button class="btn btn-primary" onclick="loadSwaggerFromUrl()">Load</button>
+                                        <button class="btn btn-secondary" onclick="hideUrlInput()">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- JSON Paste Form -->
+                            <div id="json-input-form" class="hidden">
+                                <div class="form-group">
+                                    <label for="swagger-json">OpenAPI Specification (JSON/YAML)</label>
+                                    <textarea id="swagger-json" class="form-input json-textarea" placeholder="Paste OpenAPI JSON or YAML spec..."></textarea>
+                                    <div class="api-controls">
+                                        <button class="btn btn-primary" onclick="loadSwaggerFromJson()">Parse & Load</button>
+                                        <button class="btn btn-secondary" onclick="hideJsonInput()">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- API Controls -->
+                            <div class="api-controls">
+                                <button class="btn btn-primary" onclick="generateApiTests()" id="generate-btn" disabled>
+                                    <i class="fas fa-play"></i> Generate Tests
+                                </button>
+                                <button class="btn btn-secondary" onclick="clearSwaggerData()">
+                                    <i class="fas fa-trash"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: Swagger UI -->
+                    <div id="swagger-ui-tab" class="tab-content">
+                        <div class="swagger-ui-container" id="swagger-ui-container">
+                            <h3 class="g-font-title-3 g-mb-m">
+                                <i class="fas fa-eye"></i> Interactive API Documentation
+                            </h3>
+                            <div id="swagger-ui"></div>
+                        </div>
+                        <div id="swagger-ui-empty" class="empty-state">
+                            <i class="fas fa-file-alt"></i>
+                            <h3>No API Specification Loaded</h3>
+                            <p>Load a Swagger/OpenAPI specification to view interactive documentation</p>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: API Tests -->
+                    <div id="api-tests-tab" class="tab-content">
+                        <div id="api-tests-list" class="hidden">
+                            <h3 class="g-font-title-3 g-mb-m">
+                                <i class="fas fa-list"></i> Generated API Tests (<span id="tests-count">0</span>)
+                            </h3>
+                            <div class="api-tests-table-container">
+                                <table class="api-tests-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-number">#</th>
+                                            <th class="col-method">Method</th>
+                                            <th>Endpoint Path</th>
+                                            <th>Description</th>
+                                            <th class="col-actions">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tests-table-body">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="api-tests-empty" class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h3>No API Tests Generated</h3>
+                            <p>Load and generate tests from a Swagger/OpenAPI specification</p>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: API Chains -->
+                    <div id="api-chains-tab" class="tab-content">
+                        <div class="api-chain-section">
+                            <h3 class="g-font-title-3 g-mb-m">
+                                <i class="fas fa-link"></i> API Call Chains
+                            </h3>
+                            <p class="g-color-text-secondary g-mb-m">
+                                Create sequences of API calls where responses from previous calls can be used as inputs for subsequent calls.
+                            </p>
+
+                            <div class="api-controls">
+                                <button class="btn btn-primary" onclick="createNewChain()">
+                                    <i class="fas fa-plus"></i> New Chain
+                                </button>
+                                <button class="btn btn-secondary" onclick="loadSampleChain()">
+                                    <i class="fas fa-file-import"></i> Load Sample
+                                </button>
+                            </div>
+
+                            <!-- Chain Builder -->
+                            <div id="chain-builder" class="chain-builder hidden">
+                                <div class="form-group">
+                                    <label for="chain-name">Chain Name</label>
+                                    <input type="text" id="chain-name" class="form-input" placeholder="Enter chain name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="chain-description">Description</label>
+                                    <textarea id="chain-description" class="form-input" placeholder="Describe what this chain does"></textarea>
+                                </div>
+                                
+                                <div id="chain-steps"></div>
+                                
+                                <div class="api-controls">
+                                    <button class="btn btn-primary" onclick="addChainStep()">
+                                        <i class="fas fa-plus"></i> Add Step
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="executeChain()">
+                                        <i class="fas fa-play"></i> Execute Chain
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="saveChain()">
+                                        <i class="fas fa-save"></i> Save Chain
+                                    </button>
+                                </div>
+
+                                <!-- Chain Execution Results -->
+                                <div id="chain-results" class="chain-results hidden">
+                                    <h4>Execution Results</h4>
+                                    <div id="chain-results-content"></div>
+                                </div>
+                            </div>
+
+                            <!-- Saved Chains -->
+                            <div id="saved-chains">
+                                <h4 class="g-font-title-4 g-mb-m">Saved Chains</h4>
+                                <div id="saved-chains-list" class="empty-state">
+                                    <i class="fas fa-chain"></i>
+                                    <p>No saved chains yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Test Data Modal -->
+    <div id="test-data-modal" class="test-data-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-endpoint" class="g-font-title-3">Test API Endpoint</h3>
+                <button class="modal-close" onclick="closeTestModal()">×</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Swagger UI Bundle -->
+    <script src="https://unpkg.com/swagger-ui-dist@4.19.1/swagger-ui-bundle.js"></script>
+    
+    <!-- GravityUI JS -->
+    <script src="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.js"></script>
+    
+    <script src="/assets/js/sidebar.js"></script>
+    <script src="/assets/js/api-tests-enhanced.js"></script>
+</body>
+</html>

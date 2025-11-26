@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: das-rtm-app
+    ports:
+      - "${PORT:-3009}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3009
+      DATABASE_PATH: /app/data/test-platform.db
+      HEADLESS_MODE: "true"
+      MAX_PARALLEL_TESTS: 5
+      BROWSER_TIMEOUT: 60000
+      API_TIMEOUT: 30000
+      CORS_ORIGIN: "*"
+      TRUST_PROXY: "1"
+    volumes:
+      - ./data:/app/data
+      - ./screenshots:/app/screenshots
+      - ./reports:/app/reports
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - das-network
+    labels:
+      - "com.das.description=DAS RTM Test Automation Platform"
+      - "com.das.version=1.0.0"
+
+networks:
+  das-network:
+    driver: bridge
+
+volumes:
+  data:
+  screenshots:
+  reports:

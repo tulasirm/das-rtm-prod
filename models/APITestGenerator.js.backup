@@ -1,0 +1,387 @@
+import SwaggerParser from 'swagger-parser';
+import axios from 'axios';
+import { v4 as uuidv4 } from 'uuid';
+import yaml from 'js-yaml';
+
+export default class APITestGenerator {
+    async generateTestsFromSwagger(swaggerInput) {
+        try {
+            let api;
+            
+            // Handle URL, YAML string, JSON string, and object input
+            if (typeof swaggerInput === 'string') {
+                // Check if it's a URL
+                if (swaggerInput.startsWith('http://') || swaggerInput.startsWith('https://')) {
+                    api = await SwaggerParser.validate(swaggerInput);
+                } else {
+                    // Try to parse as YAML first, then JSON
+                    try {
+                        api = yaml.load(swaggerInput);
+                        // Validate the parsed YAML
+                        api = await SwaggerParser.validate(api);
+                    } catch (yamlError) {
+                        try {
+                            api = JSON.parse(swaggerInput);
+                            // Validate the parsed JSON
+                            api = await SwaggerParser.validate(api);
+                        } catch (jsonError) {
+                            throw new Error(`Invalid input format. YAML error: ${yamlError.message}, JSON error: ${jsonError.message}`);
+                        }
+                    }
+                }
+            } else if (typeof swaggerInput === 'object') {
+                // Validate the object
+                api = await SwaggerParser.validate(swaggerInput);
+            } else {
+                throw new Error('Invalid swagger input type. Expected string or object.');
+            }
+
+            const tests = [];
+
+            if (!api.paths) {
+                throw new Error('No paths found in Swagger/OpenAPI specification');
+            }
+
+            for (const [path, methods] of Object.entries(api.paths)) {
+                for (const [method, spec] of Object.entries(methods)) {
+                    if (['get', 'post', 'put', 'delete', 'patch', 'head', 'options'].includes(method.toLowerCase())) {
+                        // Generate comprehensive tests for this endpoint
+                        const endpointTests = this.generateComprehensiveTests(path, method, spec, api);
+                        tests.push(...endpointTests);
+                    }
+                }
+            }
+
+            return tests;
+        } catch (error) {
+            throw new Error(`Failed to parse Swagger/OpenAPI: ${error.message}`);
+        }
+    }
+
+    generateComprehensiveTests(path, method, spec, api) {
+        const tests = [];
+        const baseTest = this.createTestFromEndpoint(path, method, spec, api);
+        
+        // 1. Basic successful test
+        tests.push({
+            ...baseTest,
+            name: `${baseTest.name} - Basic Success`,
+            testType: 'basic_success',
+            description: `${baseTest.description} (Basic successful scenario)`
+        });
+        
+        // 2. Parameter variation tests
+        const parameterTests = this.generateParameterVariationTests(baseTest, spec, api);
+        tests.push(...parameterTests);
+        
+        // 3. Request body variation tests (for POST/PUT/PATCH)
+        if (['post', 'put', 'patch'].includes(method.toLowerCase()) && spec.requestBody) {
+            const bodyTests = this.generateRequestBodyVariationTests(baseTest, spec);
+            tests.push(...bodyTests);
+        }
+        
+        // 4. Error scenario tests
+        const errorTests = this.generateErrorScenarioTests(baseTest, spec);
+        tests.push(...errorTests);
+        
+        // 5. Authentication variation tests
+        if (api.security || spec.security) {
+            const authTests = this.generateAuthenticationTests(baseTest, spec, api);
+            tests.push(...authTests);
+        }
+        
+        return tests;
+    }
+
+    createTestFromEndpoint(path, method, spec, api) {
+        return {
+            id: uuidv4(),
+            apiId: `${method.toLowerCase()}-${path}`.replace(/[{}]/g, '').replace(/\//g, '-'),
+            name: spec.summary || `${method.toUpperCase()} ${path}`,
+            description: spec.description || '',
+            method: method.toUpperCase(),
+            path: path,
+            baseUrl: api.servers?.[0]?.url || '',
+            parameters: this.extractParameters(spec.parameters || [], api),
+            requestBody: this.extractRequestBody(spec.requestBody),
+            assertions: this.generateDefaultAssertions(spec.responses || {}),
+            dependencies: [],
+            created: new Date().toISOString(),
+            tags: spec.tags || [],
+            testType: 'basic'
+        };
+    }
+
+    extractParameters(parameters, api) {
+        if (!parameters || parameters.length === 0) return [];
+        
+        return parameters.map(param => {
+            // Handle $ref references
+            let resolvedParam = param;
+            if (param.$ref) {
+                resolvedParam = this.resolveReference(param.$ref, api);
+            }
+            
+            return {
+                name: resolvedParam.name || 'param',
+                in: resolvedParam.in || 'query',
+                required: resolvedParam.required || false,
+                type: resolvedParam.schema?.type || 'string',
+                description: resolvedParam.description || '',
+                example: resolvedParam.example || resolvedParam.schema?.example || this.generateExample(resolvedParam.schema),
+                value: ''
+            };
+        });
+    }
+
+    resolveReference($ref, api) {
+        // Handle $ref format: #/components/parameters/q
+        if (!$ref.startsWith('#/')) {
+            return {};
+        }
+        
+        const path = $ref.substring(2).split('/'); // Remove #/ and split by /
+        let resolved = api;
+        
+        for (const part of path) {
+            resolved = resolved?.[part];
+            if (!resolved) {
+                console.warn(`Could not resolve reference: ${$ref}`);
+                return {};
+            }
+        }
+        
+        return resolved;
+    }
+
+    extractRequestBody(requestBody) {
+        if (!requestBody?.content) return null;
+        
+        const content = requestBody.content['application/json'] || requestBody.content['application/x-www-form-urlencoded'];
+        if (!content?.schema) return null;
+
+        return {
+            contentType: 'application/json',
+            schema: content.schema,
+            example: this.generateExample(content.schema),
+            required: requestBody.required || false
+        };
+    }
+
+    generateExample(schema) {
+        if (!schema) return {};
+        
+        switch (schema.type) {
+            case 'string':
+                if (schema.enum) return schema.enum[0];
+                return schema.example || 'example_string';
+            case 'number':
+            case 'integer':
+                return schema.example || 123;
+            case 'boolean':
+                return schema.example !== undefined ? schema.example : true;
+            case 'object':
+                const example = {};
+                if (schema.properties) {
+                    Object.keys(schema.properties).forEach(key => {
+                        example[key] = this.generateExample(schema.properties[key]);
+                    });
+                }
+                return example;
+            case 'array':
+                return [this.generateExample(schema.items)];
+            default:
+                return null;
+        }
+    }
+
+    generateParameterVariationTests(baseTest, spec, api) {
+        const tests = [];
+        const parameters = this.extractParameters(spec.parameters || [], api);
+        
+        if (parameters.length === 0) return tests;
+        
+        // Test with minimal required parameters only
+        const requiredParams = parameters.filter(p => p.required);
+        if (requiredParams.length > 0 && requiredParams.length < parameters.length) {
+            tests.push({
+                ...baseTest,
+                id: uuidv4(),
+                name: `${baseTest.name} - Required Parameters Only`,
+                testType: 'minimal_params',
+                description: `${baseTest.description} (Testing with only required parameters)`,
+                parameters: requiredParams
+            });
+        }
+        
+        // Test with boundary values for numeric parameters
+        const numericParams = parameters.filter(p => ['integer', 'number'].includes(p.type));
+        numericParams.forEach(param => {
+            if (param.minimum !== undefined || param.maximum !== undefined) {
+                // Test minimum boundary
+                if (param.minimum !== undefined) {
+                    const boundaryTest = { ...baseTest };
+                    boundaryTest.id = uuidv4();
+                    boundaryTest.name = `${baseTest.name} - ${param.name} Minimum Value`;
+                    boundaryTest.testType = 'boundary_min';
+                    boundaryTest.description = `Test ${param.name} with minimum value ${param.minimum}`;
+                    boundaryTest.parameters = parameters.map(p => 
+                        p.name === param.name ? { ...p, value: param.minimum } : p
+                    );
+                    tests.push(boundaryTest);
+                }
+                
+                // Test maximum boundary
+                if (param.maximum !== undefined) {
+                    const boundaryTest = { ...baseTest };
+                    boundaryTest.id = uuidv4();
+                    boundaryTest.name = `${baseTest.name} - ${param.name} Maximum Value`;
+                    boundaryTest.testType = 'boundary_max';
+                    boundaryTest.description = `Test ${param.name} with maximum value ${param.maximum}`;
+                    boundaryTest.parameters = parameters.map(p => 
+                        p.name === param.name ? { ...p, value: param.maximum } : p
+                    );
+                    tests.push(boundaryTest);
+                }
+            }
+        });\n        
+        // Test with enum values
+        const enumParams = parameters.filter(p => p.enum && p.enum.length > 1);
+        enumParams.forEach(param => {
+            param.enum.forEach((enumValue, index) => {
+                const enumTest = { ...baseTest };
+                enumTest.id = uuidv4();
+                enumTest.name = `${baseTest.name} - ${param.name}=${enumValue}`;
+                enumTest.testType = 'enum_variation';
+                enumTest.description = `Test with ${param.name} set to '${enumValue}'`;
+                enumTest.parameters = parameters.map(p => 
+                    p.name === param.name ? { ...p, value: enumValue } : p
+                );
+                tests.push(enumTest);
+            });
+        });\n        \n        return tests;\n    }\n    \n    generateRequestBodyVariationTests(baseTest, spec) {\n        const tests = [];\n        \n        if (!spec.requestBody?.content) return tests;\n        \n        const contentTypes = Object.keys(spec.requestBody.content);\n        const jsonContent = spec.requestBody.content['application/json'];\n        \n        if (jsonContent?.schema) {\n            // Test with minimal required properties\n            if (jsonContent.schema.required && jsonContent.schema.required.length > 0) {\n                const minimalBody = this.generateMinimalExample(jsonContent.schema);\n                tests.push({\n                    ...baseTest,\n                    id: uuidv4(),\n                    name: `${baseTest.name} - Minimal Body`,\n                    testType: 'minimal_body',\n                    description: `${baseTest.description} (Testing with minimal required properties)`,\n                    requestBody: { ...baseTest.requestBody, example: minimalBody }\n                });\n            }\n            \n            // Test with invalid/missing required fields\n            if (jsonContent.schema.required) {\n                jsonContent.schema.required.forEach(requiredField => {\n                    const invalidBody = this.generateExampleWithMissingField(jsonContent.schema, requiredField);\n                    tests.push({\n                        ...baseTest,\n                        id: uuidv4(),\n                        name: `${baseTest.name} - Missing ${requiredField}`,\n                        testType: 'missing_required_field',\n                        description: `Test with missing required field: ${requiredField}`,\n                        requestBody: { ...baseTest.requestBody, example: invalidBody },\n                        assertions: [{ type: 'status_code', expected: 400, actual: null }]\n                    });\n                });\n            }\n        }\n        \n        // Test different content types if available\n        contentTypes.forEach(contentType => {\n            if (contentType !== 'application/json') {\n                tests.push({\n                    ...baseTest,\n                    id: uuidv4(),\n                    name: `${baseTest.name} - ${contentType}`,\n                    testType: 'content_type_variation',\n                    description: `Test with content type: ${contentType}`,\n                    requestBody: {\n                        ...baseTest.requestBody,\n                        contentType: contentType,\n                        example: this.generateExampleForContentType(contentType, spec.requestBody.content[contentType])\n                    }\n                });\n            }\n        });\n        \n        return tests;\n    }\n    \n    generateErrorScenarioTests(baseTest, spec) {\n        const tests = [];\n        const responses = spec.responses || {};\n        \n        // Generate tests for each error response code\n        Object.keys(responses).forEach(statusCode => {\n            const code = parseInt(statusCode);\n            if (code >= 400) {\n                tests.push({\n                    ...baseTest,\n                    id: uuidv4(),\n                    name: `${baseTest.name} - Error ${statusCode}`,\n                    testType: 'error_scenario',\n                    description: `Test scenario that should return ${statusCode}: ${responses[statusCode].description || 'Error response'}`,\n                    assertions: [{ type: 'status_code', expected: code, actual: null }],\n                    parameters: this.generateErrorTriggeringParameters(baseTest.parameters, code)\n                });\n            }\n        });\n        \n        // Common error scenarios\n        if (!responses['400']) {\n            tests.push({\n                ...baseTest,\n                id: uuidv4(),\n                name: `${baseTest.name} - Invalid Parameters`,\n                testType: 'invalid_params',\n                description: 'Test with invalid parameter values',\n                assertions: [{ type: 'status_code', expected: 400, actual: null }],\n                parameters: this.generateInvalidParameters(baseTest.parameters)\n            });\n        }\n        \n        if (!responses['404']) {\n            tests.push({\n                ...baseTest,\n                id: uuidv4(),\n                name: `${baseTest.name} - Not Found`,\n                testType: 'not_found',\n                description: 'Test with parameters that should result in not found',\n                assertions: [{ type: 'status_code', expected: 404, actual: null }],\n                parameters: this.generateNotFoundParameters(baseTest.parameters)\n            });\n        }\n        \n        return tests;\n    }\n    \n    generateAuthenticationTests(baseTest, spec, api) {\n        const tests = [];\n        \n        // Test without authentication\n        tests.push({\n            ...baseTest,\n            id: uuidv4(),\n            name: `${baseTest.name} - No Auth`,\n            testType: 'no_auth',\n            description: 'Test without authentication',\n            assertions: [{ type: 'status_code', expected: 401, actual: null }],\n            headers: {} // Remove auth headers\n        });\n        \n        // Test with invalid authentication\n        tests.push({\n            ...baseTest,\n            id: uuidv4(),\n            name: `${baseTest.name} - Invalid Auth`,\n            testType: 'invalid_auth',\n            description: 'Test with invalid authentication',\n            assertions: [{ type: 'status_code', expected: 401, actual: null }],\n            headers: { ...baseTest.headers, 'Authorization': 'Bearer invalid_token' }\n        });\n        \n        return tests;\n    }\n    \n    generateMinimalExample(schema) {\n        if (!schema.properties || !schema.required) return {};\n        \n        const minimal = {};\n        schema.required.forEach(field => {\n            if (schema.properties[field]) {\n                minimal[field] = this.generateExample(schema.properties[field]);\n            }\n        });\n        return minimal;\n    }\n    \n    generateExampleWithMissingField(schema, missingField) {\n        const example = this.generateExample(schema);\n        delete example[missingField];\n        return example;\n    }\n    \n    generateExampleForContentType(contentType, content) {\n        if (contentType.includes('xml')) {\n            return '<root><example>value</example></root>';\n        } else if (contentType.includes('form')) {\n            return 'key1=value1&key2=value2';\n        } else if (content.schema) {\n            return this.generateExample(content.schema);\n        }\n        return 'example data';\n    }\n    \n    generateErrorTriggeringParameters(parameters, errorCode) {\n        return parameters.map(param => {\n            let errorValue = param.value;\n            \n            switch (errorCode) {\n                case 400:\n                    // Generate invalid values for 400 errors\n                    if (param.type === 'integer') errorValue = 'not_a_number';\n                    else if (param.type === 'string' && param.pattern) errorValue = 'invalid_format';\n                    else if (param.enum) errorValue = 'not_in_enum';\n                    break;\n                case 404:\n                    // Generate values that might not exist\n                    if (param.name.toLowerCase().includes('id')) errorValue = '99999';\n                    else if (param.type === 'string') errorValue = 'nonexistent';\n                    break;\n            }\n            \n            return { ...param, value: errorValue };\n        });\n    }\n    \n    generateInvalidParameters(parameters) {\n        return parameters.map(param => {\n            let invalidValue = param.value;\n            \n            if (param.type === 'integer') invalidValue = 'not_a_number';\n            else if (param.type === 'number') invalidValue = 'not_a_number';\n            else if (param.type === 'boolean') invalidValue = 'not_boolean';\n            else if (param.enum) invalidValue = 'invalid_enum_value';\n            else if (param.pattern) invalidValue = 'invalid_pattern';\n            \n            return { ...param, value: invalidValue };\n        });\n    }\n    \n    generateNotFoundParameters(parameters) {\n        return parameters.map(param => {\n            let notFoundValue = param.value;\n            \n            if (param.name.toLowerCase().includes('id')) {\n                notFoundValue = '99999';\n            } else if (param.name.toLowerCase().includes('name') || param.type === 'string') {\n                notFoundValue = 'nonexistent_item';\n            }\n            \n            return { ...param, value: notFoundValue };\n        });\n    }\n\n    generateDefaultAssertions(responses) {\n        if (!responses || Object.keys(responses).length === 0) {\n            return [{ type: 'status_code', expected: 200, actual: null }];\n        }\n\n        return Object.keys(responses).map(statusCode => ({\n            type: 'status_code',\n            expected: parseInt(statusCode),\n            actual: null\n        }));\n    }
+
+    async executeApiTest(testConfig) {
+        const startTime = new Date().toISOString();
+        
+        try {
+            let url = testConfig.baseUrl + testConfig.path;
+            const config = {
+                method: testConfig.method,
+                url: url,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...testConfig.headers
+                },
+                timeout: 30000,
+                validateStatus: () => true // Don't throw on any status code
+            };
+
+            // Add parameters
+            if (testConfig.parameters && testConfig.parameters.length > 0) {
+                testConfig.parameters.forEach(param => {
+                    if (param.value !== undefined && param.value !== '') {
+                        if (param.in === 'query') {
+                            config.params = config.params || {};
+                            config.params[param.name] = param.value;
+                        } else if (param.in === 'header') {
+                            config.headers[param.name] = param.value;
+                        } else if (param.in === 'path') {
+                            url = url.replace(`{${param.name}}`, param.value);
+                            config.url = url;
+                        }
+                    }
+                });
+            }
+
+            // Add request body
+            if (testConfig.requestBody && (testConfig.method === 'POST' || testConfig.method === 'PUT' || testConfig.method === 'PATCH')) {
+                config.data = testConfig.body || testConfig.requestBody.example;
+            }
+
+            const response = await axios(config);
+
+            // Validate assertions
+            const assertionResults = [];
+            if (testConfig.assertions && testConfig.assertions.length > 0) {
+                testConfig.assertions.forEach(assertion => {
+                    if (assertion.type === 'status_code') {
+                        assertionResults.push({
+                            type: assertion.type,
+                            expected: assertion.expected,
+                            actual: response.status,
+                            passed: response.status === assertion.expected
+                        });
+                    }
+                });
+            } else {
+                // Default assertion
+                assertionResults.push({
+                    type: 'status_code',
+                    expected: 200,
+                    actual: response.status,
+                    passed: response.status >= 200 && response.status < 300
+                });
+            }
+
+            const endTime = new Date().toISOString();
+            const passed = assertionResults.every(a => a.passed);
+
+            return {
+                id: uuidv4(),
+                testId: testConfig.id,
+                status: 'completed',
+                passed,
+                response: {
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: response.data,
+                    headers: response.headers,
+                    size: JSON.stringify(response.data).length
+                },
+                assertions: assertionResults,
+                request: {
+                    method: testConfig.method,
+                    url,
+                    headers: config.headers,
+                    body: config.data
+                },
+                startTime,
+                endTime,
+                duration: new Date(endTime) - new Date(startTime)
+            };
+        } catch (error) {
+            const endTime = new Date().toISOString();
+            
+            return {
+                id: uuidv4(),
+                testId: testConfig.id,
+                status: 'failed',
+                passed: false,
+                error: error.message,
+                startTime,
+                endTime,
+                duration: new Date(endTime) - new Date(startTime),
+                assertions: []
+            };
+        }
+    }
+
+    async executeMultipleTests(tests, executeSequentially = false) {
+        if (executeSequentially) {
+            const results = [];
+            for (const test of tests) {
+                const result = await this.executeApiTest(test);
+                results.push(result);
+                
+                // Stop on first failure if specified
+                if (!result.passed && test.stopOnFailure) {
+                    break;
+                }
+            }
+            return results;
+        } else {
+            return Promise.all(tests.map(test => this.executeApiTest(test)));
+        }
+    }
+}

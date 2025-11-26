@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Spec Creation</title>
+</head>
+<body>
+    <h1>Debug Spec Creation</h1>
+    <button onclick="runTest()">Test Spec Creation</button>
+    <div id="results"></div>
+    
+    <script src="debug-spec.js"></script>
+    <script>
+    function runTest() {
+        const results = document.getElementById('results');
+        results.innerHTML = '<p>Running test...</p>';
+        
+        testSpecCreation().then(result => {
+            results.innerHTML = `<p>✅ Success: ${JSON.stringify(result, null, 2)}</p>`;
+        }).catch(error => {
+            results.innerHTML = `<p>❌ Error: ${error.message}</p>`;
+        });
+    }
+    </script>
+</body>
+</html>

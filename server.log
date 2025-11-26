@@ -1,0 +1,7 @@
+Database initialized
+
+✓ Test Automation Platform running on http://localhost:3000
+✓ API available at http://localhost:3000/api
+✓ Dashboard available at http://localhost:3000/dashboard
+
+SIGTERM received, shutting down gracefully...

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Database Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+</head>
+<body>
+    <h1>Database Persistence Test</h1>
+    <div id="results"></div>
+    
+    <script>
+    async function testDatabase() {
+        const results = document.getElementById('results');
+        results.innerHTML = '<p>Testing database persistence...</p>';
+        
+        try {
+            // Test 1: Get existing specs
+            console.log('Testing GET /api/api-tests/specs');
+            const response1 = await fetch('/api/api-tests/specs');
+            const specs = await response1.json();
+            results.innerHTML += `<p>✅ GET specs: Found ${specs.length} specs</p>`;
+            console.log('Specs:', specs);
+            
+            // Test 2: Create a new spec
+            console.log('Testing POST /api/api-tests/specs');
+            const newSpec = {
+                name: 'Test API Spec',
+                content: 'openapi: 3.0.0\\ninfo:\\n  title: Test API\\n  version: 1.0.0\\npaths:\\n  /test:\\n    get:\\n      responses:\\n        "200":\\n          description: OK',
+                type: 'yaml',
+                description: 'Test spec for database persistence',
+                version: '1.0.0'
+            };
+            
+            const response2 = await fetch('/api/api-tests/specs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newSpec)
+            });
+            
+            if (response2.ok) {
+                const createdSpec = await response2.json();
+                results.innerHTML += `<p>✅ POST spec: Created spec with ID ${createdSpec.id}</p>`;
+                console.log('Created spec:', createdSpec);
+                
+                // Test 3: Generate tests for this spec
+                console.log('Testing POST /api/api-tests/generate');
+                const response3 = await fetch('/api/api-tests/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        input: newSpec.content,
+                        swaggerSpecId: createdSpec.id
+                    })
+                });
+                
+                if (response3.ok) {
+                    const result = await response3.json();
+                    results.innerHTML += `<p>✅ Generate tests: Created ${result.tests.length} tests</p>`;
+                    console.log('Generated tests:', result.tests);
+                } else {
+                    const error = await response3.text();
+                    results.innerHTML += `<p>❌ Generate tests failed: ${error}</p>`;
+                }
+                
+            } else {
+                const error = await response2.text();
+                results.innerHTML += `<p>❌ POST spec failed: ${error}</p>`;
+            }
+            
+            results.innerHTML += `<p>✅ All tests completed!</p>`;
+            
+        } catch (error) {
+            results.innerHTML += `<p>❌ Error: ${error.message}</p>`;
+            console.error('Test error:', error);
+        }
+    }
+    
+    // Run tests when page loads
+    window.onload = testDatabase;
+    </script>
+</body>
+</html>

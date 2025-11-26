@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - DAS</title>
+    
+    <!-- GravityUI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    
+    <style>
+        :root {
+            --g-color-base-background: #ffffff;
+            --g-color-base-secondary: #f5f5f5;
+            --primary-black: #0a0e27;
+            --primary-magenta: #ff1493;
+            --primary-white: #ffffff;
+            --secondary-black: #1a1f3a;
+            --secondary-magenta: #ff69b4;
+        }
+    </style>
+</head>
+<body class="g-root g-color-typo-primary">
+    <div class="app-wrapper">
+        <!-- Left Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-rocket"></i>
+                    <span class="logo-text">DAS-RTM</span>
+                </div>
+                <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="/test-suites.html" class="nav-item" data-page="test-suites">
+                    <i class="fas fa-cube"></i>
+                    <span class="nav-label">Test Suites</span>
+                </a>
+                <a href="/api-tests.html" class="nav-item" data-page="api-tests">
+                    <i class="fas fa-flask"></i>
+                    <span class="nav-label">API Tests</span>
+                </a>
+                <a href="/reports.html" class="nav-item" data-page="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span class="nav-label">Reports</span>
+                </a>
+                <a href="/settings.html" class="nav-item active" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span class="nav-label">Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">Admin</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            <main class="main-content">
+                <div class="section-header g-mb-l">
+                    <h2 class="g-font-title-2">Settings</h2>
+                </div>
+
+                <!-- Test Execution Settings -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-play-circle"></i> Test Execution
+                        </h3>
+                        <p class="settings-description">Configure how tests are executed in your environment</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- Browser Mode Setting -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Browser Mode</label>
+                                <p class="setting-help-text">Choose whether to run tests in headless or headful mode</p>
+                                <div class="info-box">
+                                    <small>
+                                        <strong>ℹ️ Note:</strong> Headful mode requires a display server (X11/Wayland). On headless servers, use Headless mode.
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <div class="radio-group">
+                                    <label class="radio-option">
+                                        <input type="radio" name="browser-mode" value="headless" id="headless-mode">
+                                        <span class="radio-label">
+                                            <strong>Headless Mode</strong>
+                                            <small>Faster, no UI display (recommended for servers)</small>
+                                        </span>
+                                    </label>
+                                    
+                                    <label class="radio-option">
+                                        <input type="radio" name="browser-mode" value="headful" id="headful-mode" checked>
+                                        <span class="radio-label">
+                                            <strong>Headful Mode</strong>
+                                            <small>See browser window during test execution (requires display)</small>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Screenshot on Failure -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Screenshot on Failure</label>
+                                <p class="setting-help-text">Automatically capture screenshots when tests fail</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="screenshot-on-failure" checked>
+                                    <span class="checkbox-label">Enable screenshot capture on test failures</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Test Timeout -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Test Timeout</label>
+                                <p class="setting-help-text">Maximum time (in seconds) allowed for a single test step</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="number" id="test-timeout" class="form-input" value="30" min="5" max="300" step="5">
+                                <small class="help-text">Range: 5 - 300 seconds</small>
+                            </div>
+                        </div>
+
+                        <!-- Retry Failed Tests -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Retry Failed Tests</label>
+                                <p class="setting-help-text">Automatically retry failed tests</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <div class="retry-setting">
+                                    <label class="checkbox-option">
+                                        <input type="checkbox" id="enable-retry" onchange="toggleRetryOptions()">
+                                        <span class="checkbox-label">Enable automatic retry</span>
+                                    </label>
+                                    
+                                    <div id="retry-count-group" class="retry-count-group" style="display: none;">
+                                        <label for="retry-count">Number of retries:</label>
+                                        <input type="number" id="retry-count" class="form-input" value="2" min="1" max="5" step="1">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Video Recording -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Video Recording</label>
+                                <p class="setting-help-text">Record video of test execution (only in headful mode)</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="enable-video-recording">
+                                    <span class="checkbox-label">Record test execution videos</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Auto Accept Popups -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Auto Accept Popups</label>
+                                <p class="setting-help-text">Automatically accept alert, confirm, and prompt dialogs during test execution</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="auto-accept-popups" checked>
+                                    <span class="checkbox-label">Automatically accept browser popups</span>
+                                </label>
+                                <small class="help-text">When enabled, alert(), confirm(), and prompt() dialogs will be automatically accepted</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-actions g-flex g-gap-m">
+                        <button class="btn btn-primary" onclick="saveSettings()">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetSettings()">
+                            <i class="fas fa-redo"></i> Reset to Defaults
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Browser Settings -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-browser"></i> Browser Configuration
+                        </h3>
+                        <p class="settings-description">Configure browser type, viewport, and device emulation</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- Browser Type -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Browser Type</label>
+                                <p class="setting-help-text">Select which browser engine to use for testing</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <select id="browser-type" class="form-select">
+                                    <option value="chromium">Chromium (Default)</option>
+                                    <option value="firefox">Firefox</option>
+                                    <option value="webkit">WebKit (Safari)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Viewport Configuration -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Viewport Size</label>
+                                <p class="setting-help-text">Set the browser viewport dimensions</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <div class="viewport-inputs">
+                                    <input type="number" id="viewport-width" class="form-input" value="1280" min="320" max="2560" step="1" placeholder="Width">
+                                    <span>×</span>
+                                    <input type="number" id="viewport-height" class="form-input" value="720" min="240" max="1600" step="1" placeholder="Height">
+                                </div>
+                                <small class="help-text">Common resolutions: 1280×720, 1920×1080, 1366×768</small>
+                            </div>
+                        </div>
+
+                        <!-- Device Scale Factor -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Device Scale Factor</label>
+                                <p class="setting-help-text">Emulate high-DPI displays</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <select id="device-scale-factor" class="form-select">
+                                    <option value="1">1x (Standard)</option>
+                                    <option value="1.5">1.5x</option>
+                                    <option value="2">2x (Retina)</option>
+                                    <option value="3">3x</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Emulation -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Mobile Emulation</label>
+                                <p class="setting-help-text">Emulate mobile device behavior</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="is-mobile">
+                                    <span class="checkbox-label">Emulate mobile device</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="has-touch">
+                                    <span class="checkbox-label">Enable touch events</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Network & Security Settings -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-network-wired"></i> Network & Security
+                        </h3>
+                        <p class="settings-description">Configure network conditions and security settings</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- User Agent -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Custom User Agent</label>
+                                <p class="setting-help-text">Set a custom user agent for browser requests</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="text" id="custom-user-agent" class="form-input" placeholder="Leave empty for default">
+                            </div>
+                        </div>
+
+                        <!-- Proxy URL -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Proxy URL</label>
+                                <p class="setting-help-text">Configure proxy server for test execution</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="text" id="proxy-url" class="form-input" placeholder="e.g., http://proxy.example.com:8080">
+                            </div>
+                        </div>
+
+                        <!-- Security Settings -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Security Settings</label>
+                                <p class="setting-help-text">Configure security and SSL handling</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="ignore-https-errors">
+                                    <span class="checkbox-label">Ignore HTTPS certificate errors</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="bypass-csp">
+                                    <span class="checkbox-label">Bypass Content Security Policy</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Offline Mode -->
+                        <div class="setting-item">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Network Emulation</label>
+                                <p class="setting-help-text">Emulate network conditions</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="offline">
+                                    <span class="checkbox-label">Emulate offline mode</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Waiting & Navigation Settings -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-clock"></i> Waiting & Navigation
+                        </h3>
+                        <p class="settings-description">Configure auto-waiting logic and navigation timeouts</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- Navigation Timeout -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Navigation Timeout</label>
+                                <p class="setting-help-text">Maximum time to wait for navigation (in seconds)</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="number" id="navigation-timeout" class="form-input" value="30" min="5" max="120" step="5">
+                                <small class="help-text">Time to wait for page navigation to complete</small>
+                            </div>
+                        </div>
+
+                        <!-- Wait for Load State -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Wait for Load State</label>
+                                <p class="setting-help-text">Define when a page is considered loaded</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <select id="wait-for-load-state" class="form-select">
+                                    <option value="domcontentloaded">DOM Content Loaded</option>
+                                    <option value="load">Full Load</option>
+                                    <option value="networkidle">Network Idle</option>
+                                </select>
+                                <small class="help-text">DOM Content Loaded is fastest, Network Idle is most thorough</small>
+                            </div>
+                        </div>
+
+                        <!-- Auto Wait After Actions -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Auto-Wait After Actions</label>
+                                <p class="setting-help-text">Automatically wait for page updates after interactions</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="auto-wait-after-actions" checked>
+                                    <span class="checkbox-label">Enable smart waiting after click, type, select actions</span>
+                                </label>
+                                <small class="help-text">Recommended for reliable test execution</small>
+                            </div>
+                        </div>
+
+                        <!-- Action Timeout -->
+                        <div class="setting-item">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Action Timeout</label>
+                                <p class="setting-help-text">Maximum time to wait for individual actions (in seconds)</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="number" id="action-timeout" class="form-input" value="5" min="1" max="30" step="1">
+                                <small class="help-text">Timeout for click, type, select operations</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Settings -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-sliders-h"></i> Advanced Settings
+                        </h3>
+                        <p class="settings-description">Advanced configuration options for power users</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- Slow Motion -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Slow Motion</label>
+                                <p class="setting-help-text">Add delay between test steps (in milliseconds)</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <input type="number" id="slow-motion" class="form-input" value="0" min="0" max="5000" step="100">
+                                <small class="help-text">0 = no delay, 1000 = 1 second delay per step</small>
+                            </div>
+                        </div>
+
+                        <!-- Visual Settings -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Visual Preferences</label>
+                                <p class="setting-help-text">Configure visual appearance preferences</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <div class="visual-settings">
+                                    <div class="setting-row">
+                                        <label for="reduced-motion">Reduced Motion:</label>
+                                        <select id="reduced-motion" class="form-select">
+                                            <option value="no-preference">No Preference</option>
+                                            <option value="reduce">Reduce Motion</option>
+                                        </select>
+                                    </div>
+                                    <div class="setting-row">
+                                        <label for="color-scheme">Color Scheme:</label>
+                                        <select id="color-scheme" class="form-select">
+                                            <option value="no-preference">No Preference</option>
+                                            <option value="light">Light</option>
+                                            <option value="dark">Dark</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recording Options -->
+                        <div class="setting-item g-mb-l">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Recording Options</label>
+                                <p class="setting-help-text">Configure screenshot and debugging options</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="full-page-screenshots">
+                                    <span class="checkbox-label">Capture full page screenshots</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="trace-enabled">
+                                    <span class="checkbox-label">Enable execution trace</span>
+                                </label>
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="console-logging">
+                                    <span class="checkbox-label">Log browser console messages</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Permissions -->
+                        <div class="setting-item">
+                            <div class="setting-label-group">
+                                <label class="setting-label">Downloads & Permissions</label>
+                                <p class="setting-help-text">Configure download and permission handling</p>
+                            </div>
+                            
+                            <div class="setting-options">
+                                <label class="checkbox-option">
+                                    <input type="checkbox" id="accept-downloads">
+                                    <span class="checkbox-label">Accept downloads automatically</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-actions g-flex g-gap-m">
+                        <button class="btn btn-primary" onclick="saveAllSettings()">
+                            <i class="fas fa-save"></i> Save All Settings
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportSettings()">
+                            <i class="fas fa-download"></i> Export Settings
+                        </button>
+                        <button class="btn btn-secondary" onclick="importSettings()">
+                            <i class="fas fa-upload"></i> Import Settings
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Test Schedules -->
+                <div class="settings-card g-card g-p-m g-mb-l">
+                    <div class="settings-section-header g-mb-m">
+                        <h3 class="g-font-title-3">
+                            <i class="fas fa-clock"></i> Test Schedules
+                        </h3>
+                        <p class="settings-description">Automate test execution with scheduled runs</p>
+                    </div>
+
+                    <div class="settings-content">
+                        <button class="btn btn-primary g-mb-m" onclick="showCreateScheduleModal()">
+                            <i class="fas fa-plus"></i> New Schedule
+                        </button>
+
+                        <div id="schedules-list" class="schedules-list">
+                            <p>Loading schedules...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Status -->
+                <div id="settings-status" class="settings-status hidden">
+                    <div class="status-message"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div id="schedule-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create New Schedule</h3>
+                <button type="button" class="modal-close" onclick="closeScheduleModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="schedule-form" onsubmit="handleCreateSchedule(event)">
+                    <div class="form-group">
+                        <label for="schedule-name">Schedule Name:</label>
+                        <input type="text" id="schedule-name" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="schedule-cron">Cron Expression:</label>
+                        <input type="text" id="schedule-cron" class="form-input" placeholder="0 0 * * *" required>
+                        <small class="help-text">Format: minute hour day month weekday (e.g., "0 0 * * *" = daily at midnight)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="schedule-suite">Test Suite:</label>
+                        <select id="schedule-suite" class="form-select" required></select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Create Schedule</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeScheduleModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- GravityUI JS -->
+    <script src="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.js"></script>
+
+    <script src="/assets/js/sidebar.js"></script>
+    <script src="/assets/js/settings.js"></script>
+</body>
+</html>

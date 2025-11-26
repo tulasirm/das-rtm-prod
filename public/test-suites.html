@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Suites - DAS</title>
+    
+    <!-- GravityUI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    
+    <style>
+        :root {
+            --g-color-base-background: #ffffff;
+            --g-color-base-secondary: #f5f5f5;
+            --primary-black: #0a0e27;
+            --primary-magenta: #ff1493;
+            --primary-white: #ffffff;
+            --secondary-black: #1a1f3a;
+            --secondary-magenta: #ff69b4;
+        }
+    </style>
+</head>
+<body class="g-root g-color-typo-primary">
+    <div class="app-wrapper">
+        <!-- Left Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-rocket"></i>
+                    <span class="logo-text">DAS-RTM</span>
+                </div>
+                <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="/test-suites.html" class="nav-item active" data-page="test-suites">
+                    <i class="fas fa-cube"></i>
+                    <span class="nav-label">Test Suites</span>
+                </a>
+                <a href="/api-tests.html" class="nav-item" data-page="api-tests">
+                    <i class="fas fa-flask"></i>
+                    <span class="nav-label">API Tests</span>
+                </a>
+                <a href="/reports.html" class="nav-item" data-page="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span class="nav-label">Reports</span>
+                </a>
+                <a href="/settings.html" class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span class="nav-label">Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">Admin</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            <main class="main-content">
+                <!-- Test Suites View -->
+                <section id="suites-view" class="test-suites-view">
+                    <div class="section-header g-flex g-flex-between g-mb-l">
+                        <h2 class="g-font-title-2">Test Suites</h2>
+                        <button class="btn btn-primary" onclick="showSuiteModal()">
+                            <i class="fas fa-plus"></i> New Test Suite
+                        </button>
+                    </div>
+
+                    <div id="test-suites-list" class="test-suites-table-card g-card g-p-m">
+                        <div class="test-suites-table-container">
+                            <table class="test-suites-table">
+                                <thead>
+                                    <tr>
+                                        <th>Suite Name</th>
+                                        <th>Description</th>
+                                        <th>Scenarios</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="test-suites-table-body">
+                                    <tr>
+                                        <td colspan="5" class="empty-state">Loading test suites...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Scenarios View (shown when suite is selected) -->
+                <section id="scenarios-view" class="scenarios-view hidden">
+                    <div class="breadcrumb g-mb-m">
+                        <button class="breadcrumb-btn" onclick="backToSuites()">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <span class="breadcrumb-sep">/</span>
+                        <span id="suite-name-display" class="breadcrumb-text">Suite Name</span>
+                    </div>
+
+                    <div class="section-header g-flex g-flex-between g-mb-l">
+                        <h2 class="g-font-title-2">Scenarios</h2>
+                        <button class="btn btn-primary" onclick="showScenarioModal()">
+                            <i class="fas fa-plus"></i> New Scenario
+                        </button>
+                    </div>
+
+                    <div id="scenarios-list" class="scenarios-table-card g-card g-p-m">
+                        <div class="scenarios-table-container">
+                            <table class="scenarios-table">
+                                <thead>
+                                    <tr>
+                                        <th>Scenario Name</th>
+                                        <th>Description</th>
+                                        <th>Steps</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scenarios-table-body">
+                                    <tr>
+                                        <td colspan="4" class="empty-state">Loading scenarios...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Test Steps View (shown when scenario is selected) -->
+                <section id="steps-view" class="steps-view hidden">
+                    <div class="breadcrumb g-mb-m">
+                        <button class="breadcrumb-btn" onclick="backToScenarios()">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <span class="breadcrumb-sep">/</span>
+                        <span id="suite-name-display2" class="breadcrumb-text">Suite</span>
+                        <span class="breadcrumb-sep">/</span>
+                        <span id="scenario-name-display" class="breadcrumb-text">Scenario</span>
+                    </div>
+
+                    <div class="section-header g-flex g-flex-between g-mb-l">
+                        <h2 class="g-font-title-2">Test Steps</h2>
+                    </div>
+
+                    <!-- Step Builder Form -->
+                    <div class="step-builder-card g-card g-p-m g-mb-xl">
+                        <h3 class="g-font-title-3 g-mb-m">
+                            <i class="fas fa-cog"></i> Add New Step
+                        </h3>
+
+                        <div class="form-row g-grid g-gap-m">
+                            <div class="form-group">
+                                <label for="step-action">Action Type</label>
+                                <select id="step-action" class="form-input" onchange="updateStepForm()">
+                                    <option value="">-- Select Action --</option>
+                                    <option value="click">Click</option>
+                                    <option value="type">Type</option>
+                                    <option value="select">Select Dropdown</option>
+                                    <option value="hover">Hover</option>
+                                    <option value="fill">Fill Form</option>
+                                    <option value="check">Check Checkbox</option>
+                                    <option value="uncheck">Uncheck Checkbox</option>
+                                    <option value="screenshot">Take Screenshot</option>
+                                    <option value="wait">Wait</option>
+                                    <option value="navigate">Navigate</option>
+                                    <option value="verify-text">Verify Text</option>
+                                    <option value="verify-element">Verify Element</option>
+                                    <option value="api-call">API Call</option>
+                                    <option value="decrypt-api-call">Decrypt API Call</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" id="selector-group">
+                                <label for="step-selector">Selector(s)</label>
+                                <input type="text" id="step-selector" class="form-input" placeholder="e.g., #button-id or .class-name or xpath=//button">
+                            </div>
+
+                            <div class="form-group" id="test-data-group">
+                                <label for="step-test-data" id="test-data-label">Test Data</label>
+                                <input type="text" id="step-test-data" class="form-input" placeholder="Value to type, select, or verify">
+                                <div id="api-help" style="display: none; margin-top: 8px; padding: 12px; background: #f8f9fa; border-radius: 4px; font-size: 12px;">
+                                    <strong>API Call Configuration Example:</strong><br>
+                                    <code>{"method":"POST", "url":"https://api.example.com/login", "headers":{"Authorization":"Bearer token"}, "body":{"username":"user"}, "responseField":"data.token"}</code><br><br>
+                                    <strong>Decrypt API Call Example:</strong><br>
+                                    <code>{"method":"POST", "url":"https://api.example.com/decrypt", "body":{"encryptedData":"{{encryptedResponse}}"}, "responseField":"decrypted"}</code><br><br>
+                                    <strong>Chained API Calls Example:</strong><br>
+                                    <code>{"method":"POST", "url":"https://api.example.com/login", "body":{"user":"test"}, "chainedCalls":[{"method":"POST", "url":"https://api.example.com/decrypt", "body":{"data":"{{previousResponse}}"}}]}</code><br><br>
+                                    <strong>Using Variables in Later Steps:</strong><br>
+                                    Use <code>{{variableName}}</code> syntax. Example: <code>{{userToken}}</code> or <code>{{decryptedData}}</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="step-description">Step Description</label>
+                            <input type="text" id="step-description" class="form-input" placeholder="Describe what this step does">
+                        </div>
+
+                        <button id="add-step-btn" class="btn btn-primary" onclick="addTestStep()">
+                            <i class="fas fa-check"></i> Add Step
+                        </button>
+                    </div>
+
+                    <!-- Steps Table -->
+                    <div class="steps-table-card g-card g-p-m">
+                        <h3 class="g-font-title-3 g-mb-m">
+                            <i class="fas fa-list"></i> Scenario Steps (<span id="steps-count">0</span>)
+                        </h3>
+
+                        <div id="steps-table-container" class="steps-table-container">
+                            <table class="steps-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Action</th>
+                                        <th>Selector</th>
+                                        <th>Test Data</th>
+                                        <th>Description</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="steps-table-body">
+                                    <tr>
+                                        <td colspan="6" class="empty-state">No steps added yet. Add a step above to get started.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Suite Modal -->
+    <div id="suite-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header g-flex g-flex-between g-mb-m">
+                <h3 class="g-font-title-3">Create New Test Suite</h3>
+                <button class="modal-close" onclick="closeSuiteModal()" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="suite-name">Suite Name</label>
+                    <input type="text" id="suite-name" class="form-input" placeholder="E.g., Login Tests" required>
+                </div>
+                <div class="form-group">
+                    <label for="suite-description">Description</label>
+                    <textarea id="suite-description" class="form-input" placeholder="What does this suite test?" rows="4"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer g-flex g-gap-m">
+                <button class="btn btn-secondary" onclick="closeSuiteModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveSuite()">Create Suite</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scenario Modal -->
+    <div id="scenario-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header g-flex g-flex-between g-mb-m">
+                <h3 class="g-font-title-3">Create New Scenario</h3>
+                <button class="modal-close" onclick="closeScenarioModal()" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="scenario-name">Scenario Name</label>
+                    <input type="text" id="scenario-name" class="form-input" placeholder="E.g., Successful Login" required>
+                </div>
+                <div class="form-group">
+                    <label for="scenario-description">Description</label>
+                    <textarea id="scenario-description" class="form-input" placeholder="Describe this test scenario" rows="4"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer g-flex g-gap-m">
+                <button class="btn btn-secondary" onclick="closeScenarioModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveScenario()">Create Scenario</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GravityUI JS -->
+    <script src="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.js"></script>
+    
+    <script src="/assets/js/sidebar.js"></script>
+    <script src="/assets/js/test-suites.js"></script>
+</body>
+</html>

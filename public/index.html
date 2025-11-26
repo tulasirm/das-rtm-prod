@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAS - Test Automation Dashboard</title>
+    
+    <!-- GravityUI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    
+    <style>
+        :root {
+            --g-color-base-background: #ffffff;
+            --g-color-base-secondary: #f5f5f5;
+            --primary-black: #0a0e27;
+            --primary-magenta: #ff1493;
+            --primary-white: #ffffff;
+            --secondary-black: #1a1f3a;
+            --secondary-magenta: #ff69b4;
+        }
+    </style>
+</head>
+<body class="g-root g-color-typo-primary">
+    <div class="app-wrapper">
+        <!-- Left Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-rocket"></i>
+                    <span class="logo-text">DAS-RTM</span>
+                </div>
+                <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="/test-suites.html" class="nav-item" data-page="test-suites">
+                    <i class="fas fa-cube"></i>
+                    <span class="nav-label">Test Suites</span>
+                </a>
+                <a href="/api-tests.html" class="nav-item" data-page="api-tests">
+                    <i class="fas fa-flask"></i>
+                    <span class="nav-label">API Tests</span>
+                </a>
+                <a href="/reports.html" class="nav-item" data-page="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span class="nav-label">Reports</span>
+                </a>
+                <a href="/settings.html" class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span class="nav-label">Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">Admin</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            <main class="main-content g-p-l">
+            <section class="dashboard">
+                <!-- Dashboard Header -->
+                <div class="dashboard-header g-flex g-flex-between g-mb-l">
+                    <h2 class="g-font-title-2">Testing Dashboard</h2>
+                    <div class="header-actions g-flex g-gap-m">
+                        <button class="g-button g-button--action g-button--size-m" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <span class="g-font-body-2">Last: <span id="last-updated" class="g-font-mono">--:--:--</span></span>
+                    </div>
+                </div>
+
+                <!-- KPI Metrics Grid -->
+                <div class="metrics-grid g-grid g-gap-m g-mb-xl">
+                    <div class="metric-card g-card g-p-m">
+                        <div class="metric-icon">
+                            <i class="fas fa-vial"></i>
+                        </div>
+                        <div class="metric-title g-font-caption">Total Tests</div>
+                        <div class="metric-value g-font-title-2" id="total-tests">0</div>
+                    </div>
+
+                    <div class="metric-card g-card g-p-m">
+                        <div class="metric-icon passed">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="metric-title g-font-caption">Passed</div>
+                        <div class="metric-value g-font-title-2" id="passed-tests">0</div>
+                    </div>
+
+                    <div class="metric-card g-card g-p-m">
+                        <div class="metric-icon failed">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="metric-title g-font-caption">Failed</div>
+                        <div class="metric-value g-font-title-2" id="failed-tests">0</div>
+                    </div>
+
+                    <div class="metric-card g-card g-p-m">
+                        <div class="metric-icon">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                        <div class="metric-title g-font-caption">Success Rate</div>
+                        <div class="metric-value g-font-title-2" id="success-rate-pct">0%</div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid charts-grid-2-1 g-grid g-gap-m g-mb-xl">
+                    <!-- Test Results Trend Chart -->
+                    <div class="section-card g-card g-p-m">
+                        <h3 class="section-title g-font-title-3 g-mb-m">Test Results Trend (Last 30 Days)</h3>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Success Rate Doughnut -->
+                    <div class="section-card g-card g-p-m">
+                        <h3 class="section-title g-font-title-3 g-mb-m">Success Rate Overview</h3>
+                        <div class="chart-container chart-container-large">
+                            <canvas id="successRateChart"></canvas>
+                        </div>
+                        <div class="success-rate-stats g-mt-m">
+                            <div class="summary-item">
+                                <span class="summary-icon">✓</span>
+                                <span class="g-font-body-2">Passed: <strong id="summary-passed">0</strong></span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-icon">✗</span>
+                                <span class="g-font-body-2">Failed: <strong id="summary-failed">0</strong></span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-icon">📅</span>
+                                <span class="g-font-body-2">Total Runs: <strong id="summary-total">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Charts Row -->
+                <div class="charts-grid charts-grid-1-1 g-grid g-gap-m g-mb-xl">
+                    <!-- Test Suite Performance -->
+                    <div class="section-card g-card g-p-m">
+                        <h3 class="section-title g-font-title-3 g-mb-m">Test Suite Performance</h3>
+                        <div class="chart-container chart-container-medium">
+                            <canvas id="suitePerformanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Execution Time Distribution -->
+                    <div class="section-card g-card g-p-m">
+                        <h3 class="section-title g-font-title-3 g-mb-m">Execution Time Distribution</h3>
+                        <div class="chart-container chart-container-medium">
+                            <canvas id="executionTimeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Execution Summary -->
+                <div class="section-card g-card g-p-m g-mb-xl">
+                    <h3 class="section-title g-font-title-3 g-mb-m">System Health</h3>
+                    <div class="execution-summary g-flex g-gap-m">
+                        <div class="execution-stat">
+                            <span class="stat-label g-font-caption">Total Suites</span>
+                            <span class="stat-value g-font-title-2" id="total-suites">0</span>
+                        </div>
+                        <div class="execution-stat">
+                            <span class="stat-label g-font-caption">Active Schedules</span>
+                            <span class="stat-value g-font-title-2" id="active-schedules">0</span>
+                        </div>
+                        <div class="execution-stat">
+                            <span class="stat-label g-font-caption">System Status</span>
+                            <span class="stat-value g-font-title-2" id="system-status">● Online</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Executions -->
+                <div class="section-card g-card g-mb-xl">
+                    <div class="section-header g-p-m g-border-b-1">
+                        <h3 class="section-title g-font-title-3">Recent Test Executions</h3>
+                    </div>
+                    <div class="results-table">
+                        <table class="dashboard-results-table">
+                            <thead>
+                                <tr>
+                                    <th>Test Suite</th>
+                                    <th>Status</th>
+                                    <th>Total</th>
+                                    <th>Passed</th>
+                                    <th>Failed</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-results">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 1rem; color: var(--text-secondary);">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="quick-stats g-mb-xl">
+                    <div class="stat-card g-rounded-m">
+                        <span class="stat-title">Pass Rate</span>
+                        <span class="stat-number" id="quick-pass-rate">0%</span>
+                    </div>
+                    <div class="stat-card g-rounded-m">
+                        <span class="stat-title">Total Executions</span>
+                        <span class="stat-number" id="quick-executions">0</span>
+                    </div>
+                    <div class="stat-card g-rounded-m">
+                        <span class="stat-title">Issues Found</span>
+                        <span class="stat-number alert" id="quick-issues">0</span>
+                    </div>
+                    <div class="stat-card g-rounded-m">
+                        <span class="stat-title">Last Run</span>
+                        <span class="stat-number" id="quick-last-run">--</span>
+                    </div>
+                </div>
+            </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- GravityUI JS -->
+    <script src="https://unpkg.com/@gravity-ui/uikit@latest/dist/index.js"></script>
+    
+    <script src="/assets/js/dashboard.js"></script>
+    <script src="/assets/js/sidebar.js"></script>
+</body>
+</html>
